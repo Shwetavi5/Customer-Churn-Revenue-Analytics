@@ -31,3 +31,4 @@ dbt/churn_analytics/dbt_packages/
 dbt/churn_analytics/logs/
 
 .DS_Store
+*.hyper
