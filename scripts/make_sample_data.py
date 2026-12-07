@@ -22,7 +22,7 @@ ADDONS = ["OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport",
 
 def make_sample(rows: int, seed: int = 42) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
-    pick = lambda opts, p=None: rng.choice(opts, size=rows, p=p)  # noqa: E731
+    pick = lambda opts, p=None: rng.choice(opts, size=rows, p=p)
 
     contract = pick(["Month-to-month", "One year", "Two year"], [0.55, 0.21, 0.24])
     max_tenure = np.select([contract == "Month-to-month", contract == "One year"], [40, 60], 72)

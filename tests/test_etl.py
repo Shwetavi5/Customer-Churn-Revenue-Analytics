@@ -1,21 +1,18 @@
 import sqlite3
-import sys
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "scripts"))
+from etl.extract import EXPECTED_COLUMNS, SourceFileError, extract_csv
+from etl.load import load_sqlite
+from etl.pipeline import read_processed, run_transform
+from etl.transform import transform
+from etl.validate import DataValidationError, validate, validate_or_raise
+from scripts.make_sample_data import make_sample
 
-from etl.extract import EXPECTED_COLUMNS, SourceFileError, extract_csv  # noqa: E402
-from etl.load import load_sqlite  # noqa: E402
-from etl.pipeline import read_processed, run_transform  # noqa: E402
-from etl.transform import transform  # noqa: E402
-from etl.validate import DataValidationError, validate, validate_or_raise  # noqa: E402
-from make_sample_data import make_sample  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 SNAPSHOT = date(2024, 12, 1)
 SAMPLE = ROOT / "data" / "sample" / "telco_customer_churn_sample.csv"

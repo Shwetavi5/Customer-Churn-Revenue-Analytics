@@ -16,8 +16,8 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from etl.config import get_settings  # noqa: E402
-from etl.load import get_engine  # noqa: E402
+from etl.config import get_settings
+from etl.load import get_engine
 
 MARTS = [
     "dim_customers",

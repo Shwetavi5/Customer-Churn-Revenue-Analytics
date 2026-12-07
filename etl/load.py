@@ -13,7 +13,7 @@ import csv
 import io
 import logging
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pandas as pd
@@ -42,7 +42,7 @@ def _with_audit(df: pd.DataFrame, loaded_at: datetime) -> pd.DataFrame:
 
 
 def load_sqlite(tables: dict[str, pd.DataFrame], conn: sqlite3.Connection) -> dict[str, int]:
-    loaded_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    loaded_at = datetime.now(UTC).replace(tzinfo=None)
     counts: dict[str, int] = {}
     with conn:
         for name in LOAD_ORDER:
@@ -56,7 +56,7 @@ def load_sqlite(tables: dict[str, pd.DataFrame], conn: sqlite3.Connection) -> di
 def load_postgres(tables: dict[str, pd.DataFrame], engine: Any, schema: str = "raw") -> dict[str, int]:
     from sqlalchemy import text
 
-    loaded_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    loaded_at = datetime.now(UTC).replace(tzinfo=None)
     counts: dict[str, int] = {}
     with engine.begin() as conn:  # one transaction for the whole refresh
         conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{schema}"'))

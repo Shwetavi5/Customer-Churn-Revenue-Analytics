@@ -82,8 +82,10 @@ class ValidationReport:
         )
 
     def summary(self) -> str:
-        lines = [f"Validated {self.total_rows} rows: "
-                 f"{len(self.errors)} error(s), {len(self.warnings)} warning(s)"]
+        lines = [
+            f"Validated {self.total_rows} rows: "
+            f"{len(self.errors)} error(s), {len(self.warnings)} warning(s)"
+        ]
         for r in self.errors + self.warnings:
             lines.append(f"  [{r.severity.upper()}] {r.name}: {r.failed_rows} rows {r.detail}")
         return "\n".join(lines)
