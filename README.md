@@ -10,13 +10,48 @@ CSV data source ─► Python ETL ─► PostgreSQL (raw) ─► dbt (staging �
    (extract, validate, transform, load)        ▲ orchestrated & scheduled by Apache Airflow (Docker) ▲
 ```
 
+### 📊 Dashboard
+
+**[View the interactive dashboard on Tableau Public →](https://public.tableau.com/app/profile/fnu.shwetarni/viz/CustomerChurnRevenueAnalytics_17966846518900/CustomerChurnOverview)**
+
+[![Customer Churn Overview dashboard](docs/images/churn_overview_dashboard.png)](https://public.tableau.com/app/profile/fnu.shwetarni/viz/CustomerChurnRevenueAnalytics_17966846518900/CustomerChurnOverview)
+
+The workbook is in [`tableau/customer_churn_revenue.twbx`](tableau/customer_churn_revenue.twbx).
+
+### 🔑 Key Findings
+Results from the full IBM Telco dataset (7,043 customers) after running the pipeline:
+
+| Metric | Value |
+|---|---|
+| Customers | 7,043 |
+| Churn rate | **26.5%** (1,869 customers) |
+| Active monthly recurring revenue (MRR) | $316,986 |
+| MRR lost to churn | **$139,131** (~$1.67M per year) |
+| MRR at risk (active, high-risk customers) | $67,170 (~$806K per year) |
+
+1. **Revenue churn is higher than customer churn.** Churned customers paid **$74.44/month** on average vs. **$61.27** for retained customers, so **30.5% of MRR** was lost compared with 26.5% of customers.
+2. **Contract type is the strongest driver.** Month-to-month customers churn at **42.7%**, compared with **11.3%** on one-year and **2.8%** on two-year contracts. Month-to-month customers account for **87% of lost MRR**.
+3. **The first year is the riskiest.** Customers in their first 12 months churn at **48.3%**, falling to **9.5%** after four years.
+4. **Payment method matters.** Electronic-check customers churn at **45.3%**, roughly 3x the rate of customers on automatic bank transfer (16.7%) or credit card (15.2%).
+5. **Fiber-optic and senior customers churn more:** 41.9% and 41.7% respectively.
+6. **The risk score separates customers well.** Customers scored *High* risk churned at **57.6%**, 2.2x the overall rate, and they account for 68% of lost MRR.
+7. **There is a clear retention target.** **906 active customers** are high-risk, worth $67K MRR. **711 of them** are month-to-month + electronic check, which is about 80% of the revenue at risk.
+
+### 💡 Recommendations
+- **Move month-to-month customers onto annual contracts**, for example with a discount or added service for committing, starting with the 711 month-to-month + electronic-check customers.
+- **Encourage automatic payment.** A small incentive to switch from electronic check to auto-pay targets the payment method with the highest churn.
+- **Invest in the first 12 months.** Onboarding, check-ins and bundled security/tech support for new customers, where churn is highest.
+- **Track the high-risk segment monthly.** Use `dim_customers.churn_risk_tier` as a retention target list, and measure whether churn in that segment falls.
+
+> Caveat: the dataset is a single snapshot, so these are associations, not proven causes, and the monthly revenue trend is reconstructed from tenure (see *Notes & assumptions*).
+
 ### Key Features & Implementation
 
 1. **Data Ingestion & ETL** (`etl/`): Python reads the source CSV, runs 30+ validation checks, cleans it, splits it into `customers`, `subscriptions` and `transactions`, and bulk-loads PostgreSQL with `COPY` in a single transaction.
 2. **Workflow Orchestration** (`airflow/dags/`): an Airflow DAG runs file sensor ► extract & validate ► transform ► load ► SQL checks ► dbt freshness/run/test ► Tableau export, with retries and a daily schedule.
 3. **Data Transformation & Modeling** (`dbt/churn_analytics/`): dbt models in staging, intermediate and mart layers, built from modular SQL and macros.
 4. **Data Quality & Validation**: Python checks before load, SQL checks after load (`sql/validation_checks.sql`), and 60+ dbt tests (unique, not-null, accepted values, relationships, ranges, and reconciliation tests).
-5. **Business Intelligence & Analytics** (`tableau/`): marts built for Tableau, a CSV export for Tableau Public, and a spec for three dashboards (churn overview, revenue & retention, segments & revenue at risk).
+5. **Business Intelligence & Analytics** (`tableau/`): marts built for Tableau, a CSV export for Tableau Public, and a [published Tableau dashboard](https://public.tableau.com/app/profile/fnu.shwetarni/viz/CustomerChurnRevenueAnalytics_17966846518900/CustomerChurnOverview) of churn by contract, tenure and payment method with KPI tiles.
 
 ### Business Questions Addressed
 | Question | Where it's answered |
@@ -94,7 +129,9 @@ cp .env.example .env
 docker compose up -d --build        # Postgres on :5432, Airflow UI on :8080 (admin / admin)
 ```
 
-The first Postgres start creates the `airflow` metadata DB and the `raw` tables. In the Airflow UI, unpause and trigger **`customer_churn_revenue_pipeline`**. To run on the sample, set `RAW_DATA_PATH=/opt/project/data/sample/telco_customer_churn_sample.csv` in `docker-compose.yml`.
+The first Postgres start creates the `airflow` metadata DB and the `raw` tables.
+
+> **Port 5432 already in use?** If you already run PostgreSQL locally, `docker compose up` fails with `address already in use`. Change the Postgres port mapping in `docker-compose.yml` to a free port (e.g. `"55432:5432"`) and set `POSTGRES_PORT` to the same value in `.env`. Airflow is unaffected, because it connects inside Docker. In the Airflow UI, unpause and trigger **`customer_churn_revenue_pipeline`**. To run on the sample, set `RAW_DATA_PATH=/opt/project/data/sample/telco_customer_churn_sample.csv` in `docker-compose.yml`.
 
 ### Run it locally (no Docker)
 
