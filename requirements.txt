@@ -1,0 +1,7 @@
+# Python ETL + notebooks + Tableau export
+pandas>=2.1
+numpy>=1.26
+SQLAlchemy>=2.0
+psycopg2-binary>=2.9
+matplotlib>=3.8
+jupyter>=1.0
