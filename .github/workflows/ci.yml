@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: churn_analytics
+          POSTGRES_USER: analytics
+          POSTGRES_PASSWORD: analytics
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U analytics -d churn_analytics" --health-interval 5s --health-retries 10
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: churn_analytics
+      POSTGRES_USER: analytics
+      POSTGRES_PASSWORD: analytics
+      PGPASSWORD: analytics
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          pip install -r requirements-dev.txt
+          python -m venv /tmp/dbt && /tmp/dbt/bin/pip install -r requirements-dbt.txt
+      - name: Lint
+        run: ruff check etl scripts tests
+      - name: Unit tests
+        run: pytest -q
+      - name: Create raw tables
+        run: psql -h localhost -U analytics -d churn_analytics -f sql/ddl/01_create_raw_tables.sql
+      - name: ETL on synthetic sample
+        run: python -m etl.pipeline --source data/sample/telco_customer_churn_sample.csv
+      - name: SQL validation checks
+        run: |
+          psql -h localhost -U analytics -d churn_analytics -At -F, -f sql/validation_checks.sql | tee checks.csv
+          ! awk -F, '$2 != 0' checks.csv | grep .
+      - name: dbt build (run + test)
+        run: /tmp/dbt/bin/dbt build --project-dir dbt/churn_analytics --profiles-dir dbt/churn_analytics

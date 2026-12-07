@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: int_customer_subscriptions
+    description: Customers joined to their subscription, with tenure group, charge band and add-on counts.
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: tenure_group
+        tests:
+          - accepted_values:
+              values: ['0-11 months', '12-24 months', '25-48 months', '49+ months']
+      - name: addon_service_count
+        tests:
+          - between: {min_value: 0, max_value: 6}
+
+  - name: int_customer_revenue
+    description: Lifetime revenue and billing span per customer (customers with tenure 0 have no rows).
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: lifetime_revenue
+        tests: [non_negative]

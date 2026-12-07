@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: >
+      One row per customer with attributes, revenue and a rule-based churn risk
+      score (0-11). Tiers: High >= 7, Medium 4-6, Low <= 3.
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: churn_risk_score
+        tests:
+          - not_null
+          - between: {min_value: 0, max_value: 11}
+      - name: churn_risk_tier
+        tests:
+          - accepted_values:
+              values: ['High', 'Medium', 'Low']
+      - name: lifetime_revenue
+        tests: [not_null, non_negative]
+
+  - name: fct_monthly_revenue
+    description: Revenue, ARPU, new and churned customers per billing month.
+    columns:
+      - name: billing_month
+        tests: [unique, not_null]
+      - name: revenue
+        tests: [not_null, non_negative]
+
+  - name: mart_churn_by_segment
+    description: Churn rate, lift vs. overall and churned MRR for each customer segment.
+    tests:
+      - unique_combination:
+          columns: ['segment_type', 'segment_value']
+    columns:
+      - name: churn_rate
+        tests:
+          - between: {min_value: 0, max_value: 1}
+
+  - name: mart_revenue_at_risk
+    description: MRR lost to churn and MRR at risk among active customers, by risk tier and contract.
+    columns:
+      - name: revenue_status
+        tests:
+          - accepted_values:
+              values: ['Active', 'Lost (churned)']
+
+  - name: mart_kpi_summary
+    description: Single-row KPI summary (customers, churn rate, MRR, revenue at risk).
+    columns:
+      - name: churn_rate
+        tests:
+          - between: {min_value: 0, max_value: 1}
