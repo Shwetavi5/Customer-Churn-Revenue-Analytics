@@ -1,6 +1,6 @@
 ## End-to-End Customer Churn & Revenue Analytics Pipeline
 
-**Technologies:** Python | SQL | PostgreSQL | Apache Airflow | dbt | Tableau | Docker
+**Technologies:** Python | SQL | PostgreSQL | Snowflake | Apache Airflow | dbt | Tableau | Docker
 
 ### Project Overview
 An end-to-end data engineering and analytics pipeline that processes customer, subscription and transaction data, analyzes customer churn patterns, and produces analytics-ready tables for Tableau dashboards.
@@ -9,6 +9,8 @@ An end-to-end data engineering and analytics pipeline that processes customer, s
 CSV data source ─► Python ETL ─► PostgreSQL (raw) ─► dbt (staging ► intermediate ► marts) ─► Tableau
    (extract, validate, transform, load)        ▲ orchestrated & scheduled by Apache Airflow (Docker) ▲
 ```
+
+The same dbt project also runs on **Snowflake** with identical results (see *Warehouse portability* below).
 
 ### 📊 Dashboard
 
@@ -45,12 +47,23 @@ Results from the full IBM Telco dataset (7,043 customers) after running the pipe
 
 > Caveat: the dataset is a single snapshot, so these are associations, not proven causes, and the monthly revenue trend is reconstructed from tenure (see *Notes & assumptions*).
 
+### ❄️ Warehouse portability: PostgreSQL + Snowflake
+The same dbt project (10 models, 60 tests) runs unchanged on both warehouses. Data was loaded into a Snowflake trial account with a Python `write_pandas` loader (key-pair auth, ~228K rows in 22 s), and the Snowflake KPIs match PostgreSQL exactly.
+
+| `dbt build` (warm run) | PostgreSQL 16 (local Docker) | Snowflake (X-Small) |
+|---|---:|---:|
+| Wall-clock | **3.9 s** | **12.6 s** |
+| Models / tests | 3.6 s / 6.1 s | 7.3 s / 19.0 s |
+| Passed / failed | 70 / 0 | 70 / 0 |
+
+At this data size, per-query overhead (compilation, network round-trip, scheduling) dominates, so local PostgreSQL is faster. The gap is smallest on the heaviest model, `fct_monthly_revenue` (0.94 s vs 1.29 s). Full numbers and method: [`docs/benchmarks/dbt_runtime_comparison.md`](docs/benchmarks/dbt_runtime_comparison.md).
+
 ### Key Features & Implementation
 
-1. **Data Ingestion & ETL** (`etl/`): Python reads the source CSV, runs 30+ validation checks, cleans it, splits it into `customers`, `subscriptions` and `transactions`, and bulk-loads PostgreSQL with `COPY` in a single transaction.
+1. **Data Ingestion & ETL** (`etl/`): Python reads the source CSV, runs 30 validation checks, cleans it, splits it into `customers`, `subscriptions` and `transactions`, and bulk-loads PostgreSQL with `COPY` in a single transaction. A second loader (`etl/load_snowflake.py`) loads the same tables into Snowflake.
 2. **Workflow Orchestration** (`airflow/dags/`): an Airflow DAG runs file sensor ► extract & validate ► transform ► load ► SQL checks ► dbt freshness/run/test ► Tableau export, with retries and a daily schedule.
-3. **Data Transformation & Modeling** (`dbt/churn_analytics/`): dbt models in staging, intermediate and mart layers, built from modular SQL and macros.
-4. **Data Quality & Validation**: Python checks before load, SQL checks after load (`sql/validation_checks.sql`), and 60+ dbt tests (unique, not-null, accepted values, relationships, ranges, and reconciliation tests).
+3. **Data Transformation & Modeling** (`dbt/churn_analytics/`): dbt models in staging, intermediate and mart layers, built from modular SQL and macros. Cross-database macros let the same models run on PostgreSQL and Snowflake (`--target snowflake`).
+4. **Data Quality & Validation**: Python checks before load, SQL checks after load (`sql/validation_checks.sql`), and 60 dbt tests (unique, not-null, accepted values, relationships, ranges, and reconciliation tests).
 5. **Business Intelligence & Analytics** (`tableau/`): marts built for Tableau, a CSV export for Tableau Public, and a [published Tableau dashboard](https://public.tableau.com/app/profile/fnu.shwetarni/viz/CustomerChurnRevenueAnalytics_17966846518900/CustomerChurnOverview) of churn by contract, tenure and payment method with KPI tiles.
 
 ### Business Questions Addressed
