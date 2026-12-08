@@ -18,7 +18,7 @@ with customers as (
 
 overall as (
     select
-        avg(is_churned::int)::numeric           as overall_churn_rate,
+        cast(avg({{ bool_to_int('is_churned') }}) as decimal(18, 6))           as overall_churn_rate,
         sum(monthly_charges)                    as total_mrr,
         sum(case when is_churned then monthly_charges else 0 end) as total_churned_mrr
     from customers
@@ -28,9 +28,9 @@ segmented as (
     {% for label, expr in segments %}
     select
         '{{ label }}'                           as segment_type,
-        ({{ expr }})::text                      as segment_value,
+        cast({{ expr }} as varchar)                      as segment_value,
         count(*)                                as customers,
-        sum(is_churned::int)                    as churned_customers,
+        sum({{ bool_to_int('is_churned') }})                    as churned_customers,
         sum(monthly_charges)                    as mrr,
         sum(case when is_churned then monthly_charges else 0 end) as churned_mrr,
         avg(tenure_months)                      as avg_tenure_months,
@@ -46,8 +46,8 @@ select
     s.segment_value,
     s.customers,
     s.churned_customers,
-    round(s.churned_customers::numeric / s.customers, 4)            as churn_rate,
-    round((s.churned_customers::numeric / s.customers)
+    round({{ to_decimal('s.churned_customers') }} / s.customers, 4)            as churn_rate,
+    round(({{ to_decimal('s.churned_customers') }} / s.customers)
           / nullif(o.overall_churn_rate, 0), 2)                     as churn_rate_lift,
     s.mrr,
     s.churned_mrr,

@@ -1,4 +1,7 @@
-# Used by Airflow/Docker and local runs: `dbt run --profiles-dir .`
+# Two targets, same models:
+#   dbt build --profiles-dir .                    -> PostgreSQL (default, used by Airflow/Docker)
+#   dbt build --profiles-dir . --target snowflake -> Snowflake
+# Credentials come from environment variables (see .env.example); nothing secret lives here.
 churn_analytics:
   target: dev
   outputs:
@@ -11,3 +14,18 @@ churn_analytics:
       dbname: "{{ env_var('POSTGRES_DB', 'churn_analytics') }}"
       schema: analytics
       threads: 4
+
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', '') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', '') }}"
+      # Key-pair auth: Snowflake requires MFA for password sign-ins, which would
+      # prompt on every dbt connection. See README > Running on Snowflake.
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', '') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'SYSADMIN') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'CHURN_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'CHURN_ANALYTICS') }}"
+      schema: ANALYTICS
+      threads: 4
+      client_session_keep_alive: false
+      query_tag: churn_analytics_dbt

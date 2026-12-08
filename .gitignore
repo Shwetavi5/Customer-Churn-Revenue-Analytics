@@ -32,3 +32,8 @@ dbt/churn_analytics/logs/
 
 .DS_Store
 *.hyper
+
+# Snowflake key-pair files: never commit private keys
+*.p8
+*.pem
+rsa_key*

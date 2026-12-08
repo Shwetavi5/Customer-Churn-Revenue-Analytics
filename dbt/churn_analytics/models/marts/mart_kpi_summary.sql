@@ -5,9 +5,9 @@ with c as (
 
 select
     count(*)                                                            as total_customers,
-    sum(is_churned::int)                                                as churned_customers,
-    count(*) - sum(is_churned::int)                                     as retained_customers,
-    round(avg(is_churned::int)::numeric, 4)                             as churn_rate,
+    sum({{ bool_to_int('is_churned') }})                                                as churned_customers,
+    count(*) - sum({{ bool_to_int('is_churned') }})                                     as retained_customers,
+    round(cast(avg({{ bool_to_int('is_churned') }}) as decimal(18, 6)), 4)                             as churn_rate,
     sum(case when not is_churned then monthly_charges else 0 end)       as active_mrr,
     sum(case when is_churned then monthly_charges else 0 end)           as churned_mrr,
     round(sum(case when is_churned then monthly_charges else 0 end)

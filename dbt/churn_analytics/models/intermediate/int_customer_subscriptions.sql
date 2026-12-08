@@ -34,9 +34,9 @@ select
     s.has_streaming_tv,
     s.has_streaming_movies,
     (
-        s.has_online_security::int + s.has_online_backup::int
-        + s.has_device_protection::int + s.has_tech_support::int
-        + s.has_streaming_tv::int + s.has_streaming_movies::int
+        {{ bool_to_int('s.has_online_security') }} + {{ bool_to_int('s.has_online_backup') }}
+        + {{ bool_to_int('s.has_device_protection') }} + {{ bool_to_int('s.has_tech_support') }}
+        + {{ bool_to_int('s.has_streaming_tv') }} + {{ bool_to_int('s.has_streaming_movies') }}
     )                                           as addon_service_count,
     (s.has_online_security or s.has_tech_support) as has_protection_or_support,
 
