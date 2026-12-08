@@ -7,6 +7,7 @@ DBT_ARGS := --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
 -include .env
 export
 
+.PHONY: sf-load sf-build bench-postgres bench-snowflake bench-report
 .PHONY: help install sample-data etl etl-sample db-init dbt-run dbt-test dbt-docs validate pipeline export-tableau test lint up down logs clean
 
 help:            ## show targets
@@ -58,6 +59,22 @@ down:
 
 logs:
 	docker compose logs -f airflow-scheduler
+
+# ---- Snowflake (see README > Running on Snowflake) ----
+sf-load:         ## load data/processed into Snowflake RAW
+	$(PY) -m etl.load_snowflake
+
+sf-build:        ## dbt build (run + test) on Snowflake
+	$(DBT) build $(DBT_ARGS) --target snowflake
+
+bench-postgres:  ## dbt build on Postgres and save its timings
+	$(DBT) build $(DBT_ARGS) --target dev && $(PY) scripts/dbt_runtime_report.py save postgres
+
+bench-snowflake: ## dbt build on Snowflake and save its timings
+	$(DBT) build $(DBT_ARGS) --target snowflake && $(PY) scripts/dbt_runtime_report.py save snowflake
+
+bench-report:    ## write docs/benchmarks/dbt_runtime_comparison.md
+	$(PY) scripts/dbt_runtime_report.py compare postgres snowflake
 
 clean:
 	rm -rf data/processed tableau/extracts/*.csv $(DBT_DIR)/target $(DBT_DIR)/logs .pytest_cache

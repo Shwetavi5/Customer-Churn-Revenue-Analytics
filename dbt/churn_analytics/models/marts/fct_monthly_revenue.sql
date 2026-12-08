@@ -42,7 +42,7 @@ select
     coalesce(n.new_customers, 0)                                as new_customers,
     coalesce(c.churned_customers, 0)                            as churned_customers,
     coalesce(c.churned_mrr, 0)                                  as churned_mrr,
-    round(coalesce(c.churned_customers, 0)::numeric
+    round({{ to_decimal('coalesce(c.churned_customers, 0)') }}
           / nullif(m.billed_customers, 0), 4)                   as monthly_churn_rate,
     sum(m.revenue) over (order by m.billing_month)              as cumulative_revenue,
     m.revenue - lag(m.revenue) over (order by m.billing_month)  as revenue_change

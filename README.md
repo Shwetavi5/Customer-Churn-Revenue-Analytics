@@ -150,6 +150,34 @@ make export-tableau                  # CSVs for Tableau Public
 
 Other commands: `make test` (pytest), `make dbt-docs` (lineage graph), `python -m etl.pipeline --skip-load` (write `data/processed/*.csv` only).
 
+### Running on Snowflake
+
+The same dbt models also run on Snowflake (`--target snowflake`); only the load step differs. All model SQL is written to compile on both warehouses (see `macros/cross_db.sql`).
+
+```
+data/processed/*.csv ─► etl/load_snowflake.py (write_pandas → RAW) ─► dbt build --target snowflake ─► STAGING / INTERMEDIATE / MARTS
+```
+
+1. **Key pair** (Snowflake requires MFA for password sign-ins, which would prompt on every dbt connection):
+   ```bash
+   mkdir -p ~/.snowflake && cd ~/.snowflake
+   openssl genrsa 2048 | openssl pkcs8 -topk8 -inform PEM -out rsa_key.p8 -nocrypt
+   openssl rsa -in rsa_key.p8 -pubout -out rsa_key.pub
+   chmod 600 rsa_key.p8
+   ```
+   Register the public key with `sql/snowflake/01_setup.sql` in a Snowsight worksheet.
+2. **Environment:** fill in the `SNOWFLAKE_*` values in `.env` (see `.env.example`).
+3. **Install:** `pip install -r requirements-dbt.txt -r requirements-snowflake.txt` (Python 3.9+).
+4. **Load and build:**
+   ```bash
+   set -a && source .env && set +a
+   python -m etl.load_snowflake                      # ~228K rows into RAW
+   dbt build --project-dir dbt/churn_analytics --profiles-dir dbt/churn_analytics --target snowflake
+   ```
+5. **Check parity:** run `sql/snowflake/02_parity_check.sql`. The KPIs must match the PostgreSQL results.
+
+**Runtime comparison:** `make bench-postgres bench-snowflake bench-report` builds on both targets and writes [`docs/benchmarks/dbt_runtime_comparison.md`](docs/benchmarks/dbt_runtime_comparison.md).
+
 ### Data-quality checks
 
 | Stage | Checks |
